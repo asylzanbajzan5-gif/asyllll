@@ -1,0 +1,74 @@
+(function (global) {
+
+var dc = {};
+
+var homeHtmlUrl = "snippets/home-snippet.html"; // STEP 2
+var allCategoriesUrl = "https://coursera-jhu-default-rtdb.firebaseio.com/categories.json"; // STEP 1
+var categoriesHtmlUrl = "snippets/categories-snippet.html";
+var categoryHtmlUrl = "snippets/category-snippet.html";
+var menuItemsUrl = "https://coursera-jhu-default-rtdb.firebaseio.com/menu_items/";
+var menuItemsHtmlUrl = "snippets/menu-items-snippet.html";
+
+// Вспомогательная функция для вставки HTML в селектор
+var insertHtml = function (selector, html) {
+  var targetElem = document.querySelector(selector);
+  targetElem.innerHTML = html;
+};
+
+// Показ иконки загрузки
+var showLoading = function (selector) {
+  var html = "<div class='text-center'>";
+  html += "<img src='images/ajax-loader.gif'></div>";
+  insertHtml(selector, html);
+};
+
+// Замена {{propName}} на propValue внутри строки
+var insertProperty = function (string, propName, propValue) {
+  var propToReplace = "{{" + propName + "}}";
+  string = string.replace(new RegExp(propToReplace, "g"), propValue);
+  return string;
+};
+
+// STEP 0: Функция для загрузки главной страницы
+dc.loadHomePage = function () {
+  showLoading("#main-content");
+
+  // Запрашиваем список всех категорий, чтобы выбрать случайную
+  $ajaxUtils.sendGetRequest(
+    allCategoriesUrl,
+    function (categories) {
+      // Запрашиваем HTML сниппет главной страницы
+      $ajaxUtils.sendGetRequest(
+        homeHtmlUrl,
+        function (homeHtml) {
+          // STEP 4: Выбираем случайную категорию и вставляем её в HTML
+          var randomCategoryShortName = chooseRandomCategory(categories);
+          
+          // Важно: добавляем кавычки вокруг имени категории для вызова функции в JS
+          var homeHtmlToInsertIntoMain = insertProperty(homeHtml, "randomCategoryShortName", "'" + randomCategoryShortName + "'");
+          
+          insertHtml("#main-content", homeHtmlToInsertIntoMain);
+        },
+        false); // homeHtmlUrl возвращает текст, а не JSON
+    },
+    true); // allCategoriesUrl возвращает JSON
+};
+
+// STEP 3: Логика выбора случайного индекса
+function chooseRandomCategory (categories) {
+  var randomArrayIndex = Math.floor(Math.random() * categories.length);
+  return categories[randomArrayIndex].short_name;
+}
+
+// Загрузка меню (категорий)
+dc.loadMenuCategories = function () {
+  showLoading("#main-content");
+  $ajaxUtils.sendGetRequest(allCategoriesUrl, buildAndShowCategoriesHTML);
+};
+
+// Остальной код для загрузки конкретных элементов меню...
+// (код для dc.loadMenuItems, buildAndShowCategoriesHTML и т.д.)
+
+global.$dc = dc;
+
+})(window);
